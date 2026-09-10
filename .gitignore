@@ -1,0 +1,10 @@
+.env
+__pycache__/
+*.pyc
+.pytest_cache/
+data/warehouse.duckdb
+data/chroma_db/
+data/chat_history/
+*.egg-info/
+.venv/
+venv/

@@ -1,0 +1,75 @@
+tables:
+  - name: orders
+    description: 电商交易订单表，记录每笔订单的销售金额、类目、用户信息
+    columns:
+      - name: order_id
+        type: VARCHAR
+        description: 订单唯一标识
+      - name: order_date
+        type: DATE
+        description: 下单日期
+      - name: category_l1
+        type: VARCHAR
+        description: 一级类目（鞋服/数码/美妆/食品等）
+      - name: category_l2
+        type: VARCHAR
+        description: 二级类目
+      - name: sales_amount
+        type: DOUBLE
+        description: 订单销售金额（元）
+      - name: user_id
+        type: VARCHAR
+        description: 用户唯一标识
+      - name: is_new_user
+        type: BOOLEAN
+        description: 是否新客（首单）
+      - name: member_level
+        type: VARCHAR
+        description: 会员等级
+      - name: province
+        type: VARCHAR
+        description: 省份
+      - name: city
+        type: VARCHAR
+        description: 城市
+
+  - name: campaign_orders
+    description: 活动订单表，记录参与促销/大促活动的订单
+    columns:
+      - name: order_id
+        type: VARCHAR
+        description: 订单唯一标识
+      - name: order_date
+        type: DATE
+        description: 下单日期
+      - name: campaign_type
+        type: VARCHAR
+        description: 活动类型（大促/新品/日常）
+      - name: coupon_type
+        type: VARCHAR
+        description: 优惠券类型
+      - name: campaign_sales_amount
+        type: DOUBLE
+        description: 活动订单销售金额
+      - name: user_id
+        type: VARCHAR
+        description: 用户唯一标识
+      - name: category_l1
+        type: VARCHAR
+        description: 一级类目
+
+  - name: users
+    description: 用户画像表
+    columns:
+      - name: user_id
+        type: VARCHAR
+        description: 用户唯一标识
+      - name: age_group
+        type: VARCHAR
+        description: 年龄段
+      - name: gender
+        type: VARCHAR
+        description: 性别
+      - name: purchase_power
+        type: VARCHAR
+        description: 购买力分层

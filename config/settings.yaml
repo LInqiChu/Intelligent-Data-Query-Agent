@@ -1,0 +1,24 @@
+database:
+  path: data/warehouse.duckdb
+
+chroma:
+  persist_directory: data/chroma_db
+
+rag:
+  top_k: 5
+  metric_weight: 1.5
+
+time_parser:
+  business_year: null          # null = 自动从数据范围推断
+  fallback_to_system_year: true
+
+llm:
+  provider: openai
+  model: deepseek-ai/deepseek-v4-flash-0731
+  temperature: 0.0
+  max_tokens: 1024
+  base_url: https://integrate.api.nvidia.com/v1
+
+query:
+  default_limit: 100
+  max_limit: 1000
