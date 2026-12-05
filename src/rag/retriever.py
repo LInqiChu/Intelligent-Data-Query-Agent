@@ -1,4 +1,4 @@
-"""元数据召回：向量 RAG（耗 API）或关键词召回（零 Token）"""
+"""Metadata recall: vector RAG (uses the API) or keyword recall (zero tokens)."""
 
 from pathlib import Path
 
@@ -37,7 +37,7 @@ class MetadataRetriever:
 
 
 class KeywordRetriever:
-    """本地关键词/同义词召回，不调用 Embedding API。"""
+    """Local keyword and synonym recall. Does not call an embedding API."""
 
     def __init__(self, store: MetricStore, top_k: int = 5):
         self.store = store
@@ -55,7 +55,7 @@ class KeywordRetriever:
                 score = 1
             content = (
                 f"{metric.name}({', '.join(metric.synonyms)}): "
-                f"{metric.description}, 可用维度: {', '.join(metric.dimensions)}"
+                f"{metric.description}. Dimensions: {', '.join(metric.dimensions)}"
             )
             scored.append(
                 (

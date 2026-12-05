@@ -1,10 +1,31 @@
-"""DSLValidator — 业务层白名单校验（需 MetricStore 实例）"""
+"""DSLValidator — business-layer allowlist checks (needs a MetricStore instance)."""
 
+import re
 from typing import Optional
 
 from src.dsl2sql.time_parser import TimeParser
 from src.metric_store.loader import MetricStore
 from src.models.dsl import QueryDSL, TimeGrain
+
+_DAILY_PHRASES = ("every day", "each day", "per day", "by day", "daily")
+_DISAMBIGUATORS = ("transaction", "campaign", "promotion", "promo")
+_FUZZY_METRIC_WORDS = ("gmv", "sales", "revenue")
+_METRIC_KEYWORDS = (
+    "campaign sales",
+    "promotion gmv",
+    "promo gmv",
+    "transaction gmv",
+    "total gmv",
+    "first-time buyers",
+    "new customers",
+    "new users",
+    "order volume",
+    "order count",
+    "orders",
+    "gmv",
+    "sales",
+    "revenue",
+)
 
 
 class DSLValidationError(Exception):
@@ -16,8 +37,8 @@ class DSLValidationError(Exception):
 
 class DSLValidator:
     """
-    业务层校验：在 Pydantic 结构校验之后调用。
-    Pydantic field_validator 无法访问 MetricStore，白名单校验必须在此完成。
+    Business checks, called after Pydantic structural validation.
+    A Pydantic field_validator cannot see the MetricStore, so the allowlist lives here.
     """
 
     def __init__(self, time_parser: Optional[TimeParser] = None):
@@ -37,7 +58,7 @@ class DSLValidator:
         metric = store.get_metric(dsl.metric_id)
         if metric is None:
             return self._mark_clarification(
-                dsl, f"未找到指标 '{dsl.metric_id}'，请确认指标名称。"
+                dsl, f"Metric '{dsl.metric_id}' was not found. Check the metric name."
             )
 
         allowed = set(store.get_allowed_dimensions(dsl.metric_id))
@@ -45,37 +66,43 @@ class DSLValidator:
         if illegal:
             return self._mark_clarification(
                 dsl,
-                f"维度 {illegal} 不属于指标「{metric.name}」的合法维度。"
-                f"可用维度：{allowed}",
+                f"Dimension {illegal} is not valid for '{metric.name}'. "
+                f"Allowed dimensions: {allowed}",
             )
 
         all_fields = allowed | {metric.time_field}
         for f in dsl.filters:
             if f.field not in all_fields:
                 return self._mark_clarification(
-                    dsl, f"筛选字段 '{f.field}' 不存在。"
+                    dsl, f"Filter field '{f.field}' does not exist."
                 )
 
-        # 补全 / 校验时间：LLM 常返回 time_range=[] → 已被 Pydantic 收成 None
+        # Fill or check time. Models often return time_range=[], which Pydantic stores as None.
         dsl = self._ensure_time_range(dsl, user_input)
 
-        if not dsl.ambiguous_metrics:
-            # 用用户原文做同义词歧义检测更合理；metric_id 本身通常唯一
+        if not dsl.ambiguous_metrics and not dsl.needs_clarification:
+            # Synonym ambiguity is more reliable on the user's text; metric_id itself is usually unique.
             text = user_input or dsl.metric_id
-            # 仅当用户文本命中多个同义词指标时澄清
+            text_l = text.lower()
+            # Clarify only when the user text hits more than one synonym metric.
             from_text = store.match_synonym(_extract_metric_keyword(text))
-            if len(from_text) > 1 and not any(
-                kw in (text or "") for kw in ("交易", "活动", "大促", "促销")
-            ):
-                # 若用户只说了 GMV/销售额 这类模糊词
-                fuzzy = any(k in (text or "") for k in ("GMV", "gmv", "销售额", "成交额"))
-                if fuzzy and "活动" not in (text or "") and "交易" not in (text or ""):
+            if len(from_text) > 1 and not any(kw in text_l for kw in _DISAMBIGUATORS):
+                # The user used a vague word such as GMV or sales.
+                fuzzy = any(k in text_l for k in _FUZZY_METRIC_WORDS)
+                if (
+                    fuzzy
+                    and "campaign" not in text_l
+                    and "transaction" not in text_l
+                ):
                     return QueryDSL(
                         **dsl.model_dump(
                             exclude={"needs_clarification", "ambiguous_metrics"}
                         ),
                         needs_clarification=True,
-                        clarification_question="检测到多个匹配指标，请确认是交易GMV还是活动GMV？",
+                        clarification_question=(
+                            "More than one metric matches. "
+                            "Do you mean Transaction GMV or Campaign GMV?"
+                        ),
                         ambiguous_metrics=[c.id for c in from_text],
                     )
 
@@ -87,33 +114,18 @@ class DSLValidator:
         if dsl.time_range is not None:
             return dsl
 
-        # 尝试从用户原文解析时间
         if user_input:
-            # 优先匹配「2024年10月」这类完整片段
-            import re
-
-            candidates = [
-                user_input,
-            ]
-            m = re.search(r"\d{4}年\d{1,2}月", user_input)
-            if m:
-                candidates.insert(0, m.group(0))
-            m2 = re.search(r"\d{1,2}月", user_input)
-            if m2:
-                candidates.append(m2.group(0))
-            for c in candidates:
-                parsed, needs = self.time_parser.parse(c)
-                if parsed and not needs:
-                    data = dsl.model_dump()
-                    data["time_range"] = parsed
-                    # 「每天」补 time_grain
-                    if "每天" in user_input or "按日" in user_input:
-                        data["time_grain"] = TimeGrain.DAY
-                    return QueryDSL(**data)
+            parsed, needs = self.time_parser.parse(user_input)
+            if parsed and not needs:
+                data = dsl.model_dump()
+                data["time_range"] = parsed
+                if _wants_daily(user_input):
+                    data["time_grain"] = TimeGrain.DAY
+                return QueryDSL(**data)
 
         return self._mark_clarification(
             dsl,
-            "未识别到明确时间范围。请补充，例如：查2024年10月每天的GMV",
+            "No clear time range was found. Add one, for example: daily GMV for October 2024",
         )
 
     @staticmethod
@@ -127,8 +139,14 @@ class DSLValidator:
         )
 
 
+def _wants_daily(user_input: str) -> bool:
+    text = user_input.lower()
+    return any(re.search(rf"\b{re.escape(phrase)}\b", text) for phrase in _DAILY_PHRASES)
+
+
 def _extract_metric_keyword(text: str) -> str:
-    for kw in ("GMV", "gmv", "销售额", "成交额", "订单量", "订单数", "新客数", "新客"):
-        if kw in text:
+    lowered = text.lower()
+    for kw in _METRIC_KEYWORDS:
+        if kw in lowered:
             return kw
     return text

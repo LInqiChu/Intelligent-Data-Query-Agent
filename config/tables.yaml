@@ -1,75 +1,75 @@
 tables:
   - name: orders
-    description: 电商交易订单表，记录每笔订单的销售金额、类目、用户信息
+    description: E-commerce order table with sales amount, category, and user fields for each order
     columns:
       - name: order_id
         type: VARCHAR
-        description: 订单唯一标识
+        description: Unique order id
       - name: order_date
         type: DATE
-        description: 下单日期
+        description: Order date
       - name: category_l1
         type: VARCHAR
-        description: 一级类目（鞋服/数码/美妆/食品等）
+        description: Top-level category (Apparel, Electronics, Beauty, Food, and others)
       - name: category_l2
         type: VARCHAR
-        description: 二级类目
+        description: Subcategory
       - name: sales_amount
         type: DOUBLE
-        description: 订单销售金额（元）
+        description: Order sales amount
       - name: user_id
         type: VARCHAR
-        description: 用户唯一标识
+        description: Unique user id
       - name: is_new_user
         type: BOOLEAN
-        description: 是否新客（首单）
+        description: Whether the buyer is a new customer (first order)
       - name: member_level
         type: VARCHAR
-        description: 会员等级
+        description: Membership tier
       - name: province
         type: VARCHAR
-        description: 省份
+        description: Province (Zhejiang, Jiangsu, Guangdong, Beijing, Shanghai, Sichuan)
       - name: city
         type: VARCHAR
-        description: 城市
+        description: City
 
   - name: campaign_orders
-    description: 活动订单表，记录参与促销/大促活动的订单
+    description: Campaign order table for orders that joined a promotion
     columns:
       - name: order_id
         type: VARCHAR
-        description: 订单唯一标识
+        description: Unique order id
       - name: order_date
         type: DATE
-        description: 下单日期
+        description: Order date
       - name: campaign_type
         type: VARCHAR
-        description: 活动类型（大促/新品/日常）
+        description: Campaign type (Promotion, New Arrival, Everyday)
       - name: coupon_type
         type: VARCHAR
-        description: 优惠券类型
+        description: Coupon type
       - name: campaign_sales_amount
         type: DOUBLE
-        description: 活动订单销售金额
+        description: Campaign order sales amount
       - name: user_id
         type: VARCHAR
-        description: 用户唯一标识
+        description: Unique user id
       - name: category_l1
         type: VARCHAR
-        description: 一级类目
+        description: Top-level category
 
   - name: users
-    description: 用户画像表
+    description: User profile table
     columns:
       - name: user_id
         type: VARCHAR
-        description: 用户唯一标识
+        description: Unique user id
       - name: age_group
         type: VARCHAR
-        description: 年龄段
+        description: Age group
       - name: gender
         type: VARCHAR
-        description: 性别
+        description: Gender
       - name: purchase_power
         type: VARCHAR
-        description: 购买力分层
+        description: Purchasing-power tier

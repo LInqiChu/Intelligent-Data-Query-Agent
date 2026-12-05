@@ -1,1 +1,1 @@
-"""DataAgent - 低幻觉数据分析 Agent"""
+"""DataAgent — a low-hallucination data analysis agent."""

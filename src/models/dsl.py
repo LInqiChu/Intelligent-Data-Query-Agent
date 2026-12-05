@@ -1,4 +1,4 @@
-"""QueryDSL Pydantic Schema — 仅做 JSON 结构校验，不访问 MetricStore"""
+"""QueryDSL Pydantic schema — JSON structure only. Does not touch MetricStore."""
 
 from enum import Enum
 from typing import Any, Literal, Optional
@@ -33,7 +33,7 @@ class OrderBy(BaseModel):
 
 
 class QueryDSL(BaseModel):
-    """Pydantic 层：只校验 JSON 结构合法性，不访问 MetricStore"""
+    """Pydantic layer: validate JSON shape only. Does not access MetricStore."""
 
     metric_id: str
     dimensions: list[str] = []
@@ -57,7 +57,7 @@ class QueryDSL(BaseModel):
     @field_validator("time_range", mode="before")
     @classmethod
     def coerce_time_range(cls, v: Any) -> Any:
-        """LLM 常返回 [] / null / 缺字段；空列表视为未提供。"""
+        """Models often return [], null, or omit the field. An empty list means not provided."""
         if v is None or v == "" or v == []:
             return None
         return v

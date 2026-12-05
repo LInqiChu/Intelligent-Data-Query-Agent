@@ -1,4 +1,4 @@
-"""DSL2SQL 模板编译器 — SQL 100% 代码生成，无 LLM 参与"""
+"""DSL2SQL template compiler — SQL is generated entirely in code, with no LLM involved."""
 
 from src.metric_store.loader import Metric, MetricStore
 from src.models.dsl import Filter, FilterOp, QueryDSL, TimeGrain
@@ -51,8 +51,8 @@ class DSL2SQLCompiler:
 
     def _resolve_order_by(self, dsl: QueryDSL, metric: Metric) -> str:
         """
-        将 order_by 映射到真实可选列。
-        常见幻觉：LLM 写 ORDER BY date，但 time_grain=day 时别名是 day。
+        Map order_by onto a real selectable column.
+        A common hallucination is ORDER BY date when time_grain=day, whose alias is day.
         """
         time_alias = dsl.time_grain.value if dsl.time_grain else None
         allowed = set(dsl.dimensions)
@@ -69,19 +69,19 @@ class DSL2SQLCompiler:
             field = dsl.order_by.field
             direction = dsl.order_by.direction
 
-            # date / order_date / day 等 → 映射到 time_grain 别名或真实时间字段
+            # date / order_date / day and similar names map to the time_grain alias or the real time column.
             if field in {"date", "order_date", "time", "day", "week", "month"}:
                 field = time_alias or metric.time_field
 
             if field == metric.name or field in allowed:
                 return _order_expr(field, direction)
 
-            # 非法字段兜底
+            # Fall back when the field is not selectable.
             if time_alias:
                 return f"ORDER BY {time_alias} ASC"
             return f'ORDER BY "{metric.name}" DESC'
 
-        # 默认：有时间粒度按时间升序，否则按指标降序
+        # Default: ascending time when a grain is set, otherwise descending metric.
         if time_alias:
             return f"ORDER BY {time_alias} ASC"
         return f'ORDER BY "{metric.name}" DESC'

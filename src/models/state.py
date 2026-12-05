@@ -1,4 +1,4 @@
-"""LangGraph AgentState 定义"""
+"""LangGraph AgentState definition."""
 
 from typing import Annotated, Optional, TypedDict
 

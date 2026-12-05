@@ -1,4 +1,4 @@
-"""元数据向量化入库"""
+"""Embed metadata and store it in the vector index."""
 
 from pathlib import Path
 
@@ -29,9 +29,9 @@ class MetadataIndexer:
         for metric in self.metric_store.all_metrics:
             content = (
                 f"{metric.name}({', '.join(metric.synonyms)}): "
-                f"{metric.description}, "
-                f"可用维度: {', '.join(metric.dimensions)}, "
-                f"数据表: {metric.source_table}"
+                f"{metric.description}. "
+                f"Dimensions: {', '.join(metric.dimensions)}. "
+                f"Table: {metric.source_table}"
             )
             docs.append(
                 Document(
@@ -49,7 +49,7 @@ class MetadataIndexer:
             )
             docs.append(
                 Document(
-                    page_content=f"表 {table['name']}: {table['description']}. 字段: {cols}",
+                    page_content=f"Table {table['name']}: {table['description']}. Columns: {cols}",
                     metadata={"type": "table", "table_name": table["name"], "weight": 1.0},
                 )
             )

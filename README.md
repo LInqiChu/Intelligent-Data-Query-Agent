@@ -1,63 +1,63 @@
 # DataAgent
 
-参考企业级 DataAgent 架构思想的个人 POC：用 **NL2DSL → DSL2SQL** 做低幻觉数据取数，而不是让大模型直接写 SQL。
+A personal proof of concept inspired by enterprise DataAgent design. It answers questions with **NL2DSL → DSL2SQL** so the model does not write SQL directly, which keeps hallucinations low.
 
-面向本地仿真电商数据，实现：
+Built for a local simulated e-commerce dataset:
 
-- 指标白名单（MetricStore）
-- 自然语言 → 受控 DSL
-- 模板编译 SQL + DuckDB 执行
-- LangGraph 澄清状态机
-- Streamlit 多轮对话与会话历史
+- A metric allowlist (MetricStore)
+- Natural language → a controlled DSL
+- Template-compiled SQL executed in DuckDB
+- A LangGraph clarification state machine
+- A Streamlit multi-turn chat with session history
 
-> 本项目是个人可落地的轻量实现，**不包含**企业数仓、dbt、DataHub、权限体系与 L3 归因报告（仅预留扩展接口）。
-
----
-
-## 为什么不用裸 Text2SQL
-
-| 裸 Text2SQL | 本项目 |
-|-------------|--------|
-| 模型直接生成 SQL | 模型只生成结构化 DSL |
-| 口径/字段错误难自修复 | Pydantic + 业务白名单硬拦截 |
-| 方言与列名幻觉常见 | SQL 由编译器确定性生成 |
-| 结果难解释 | Demo 同时展示回复、SQL、表格 |
+> This is a lightweight implementation you can run locally. It does **not** include an enterprise warehouse, dbt, DataHub, an authorization system, or L3 attribution reports (only an extension interface is reserved).
 
 ---
 
-## 架构
+## Why not raw Text2SQL
+
+| Raw Text2SQL | This project |
+|-------------|--------------|
+| The model writes SQL directly | The model only emits a structured DSL |
+| Wrong definitions and columns are hard to repair | Pydantic plus a business allowlist reject them |
+| Dialect and column-name hallucinations are common | SQL is generated deterministically by a compiler |
+| Results are hard to explain | The demo shows the reply, the SQL, and the table |
+
+---
+
+## Architecture
 
 ```
-用户自然语言
-    → 元数据召回（关键词 / 可选向量 RAG）
-    → NL2DSL（LLM → QueryDSL JSON）
-    → Pydantic 结构校验 + DSLValidator 业务校验
-         ├─ 需澄清 → LangGraph clarify → 用户确认 → 再执行
-         └─ 可执行 → DSL2SQL 编译 → EXPLAIN → DuckDB → 结果展示
+User question in natural language
+    → metadata recall (keywords / optional vector RAG)
+    → NL2DSL (LLM → QueryDSL JSON)
+    → Pydantic structural checks + DSLValidator business checks
+         ├─ needs clarification → LangGraph clarify → user confirms → run again
+         └─ executable → DSL2SQL compile → EXPLAIN → DuckDB → show results
 ```
 
-核心思想：**语义理解交给大模型，工程确定性交给代码。**
+Core idea: **the model handles meaning; the code handles determinism.**
 
 ---
 
-## 技术栈
+## Stack
 
-| 层级 | 技术 |
+| Layer | Technology |
 |------|------|
 | Agent | LangGraph + MemorySaver |
-| LLM | Gemini / OpenAI 兼容接口（可配置） |
-| 语义层 | 自建 MetricStore（YAML） |
-| 召回 | 关键词同义词（默认）/ Chroma 向量（可选） |
-| 引擎 | DuckDB |
-| 校验 | Pydantic + DSLValidator |
+| LLM | Gemini / OpenAI-compatible API (configurable) |
+| Semantic layer | Custom MetricStore (YAML) |
+| Recall | Keyword synonyms (default) / Chroma vectors (optional) |
+| Engine | DuckDB |
+| Validation | Pydantic + DSLValidator |
 | Demo | Streamlit |
-| 测试 | pytest + 黄金 Case |
+| Tests | pytest + golden cases |
 
 ---
 
-## 快速开始
+## Quick start
 
-### 1. 安装
+### 1. Install
 
 ```bash
 git clone <your-repo-url>
@@ -65,7 +65,7 @@ cd data-agent
 pip install -r requirements.txt
 ```
 
-### 2. 配置 API Key
+### 2. Configure the API key
 
 ```bash
 # Windows
@@ -75,7 +75,7 @@ copy .env.example .env
 cp .env.example .env
 ```
 
-编辑 `.env`（**不要**把真实 Key 提交到 GitHub）：
+Edit `.env` (**do not** commit a real key to GitHub):
 
 ```env
 LLM_PROVIDER=gemini
@@ -83,61 +83,61 @@ GOOGLE_API_KEY=your-key-here
 GEMINI_MODEL=gemini-3.6-flash
 ```
 
-也支持 OpenAI 兼容接口（DeepSeek 等），将 `LLM_PROVIDER` 改为 `openai` 并填写对应变量即可。
+OpenAI-compatible APIs (DeepSeek and others) work too. Set `LLM_PROVIDER` to `openai` and fill in the matching variables.
 
-### 3. 初始化数据（推荐零 Token）
+### 3. Initialize data (zero tokens recommended)
 
 ```bash
 python scripts/init_db.py --skip-rag
 ```
 
-会生成本地 DuckDB（约 8 万订单，时间范围 **2024-01-01 ~ 2025-06-30**）。  
-默认使用关键词召回；需要向量 RAG 时再执行不带 `--skip-rag` 的初始化。
+This creates a local DuckDB database (about 80,000 orders, from **2024-01-01 through 2025-06-30**).  
+Keyword recall is the default. Run initialization without `--skip-rag` only if you want vector RAG.
 
-### 4. 单元测试（不调用 LLM）
+### 4. Unit tests (no LLM calls)
 
 ```bash
 python -m pytest tests/unit/ -v
 ```
 
-### 5. 启动 Demo
+### 5. Start the demo
 
 ```bash
 streamlit run demo/app.py
 ```
 
-示例问法：
+Example questions:
 
-- `查2024年10月每天的GMV`
-- `查GMV`（触发澄清）
-- `浙江省新客数按类目`
+- `daily GMV for October 2024`
+- `show GMV` (triggers clarification)
+- `new customers in Zhejiang by category`
 
-侧边栏支持：**结束当前会话（归档历史）**、只读回溯历史、新对话。
+The sidebar can **end the current session (archive history)**, open a past session read-only, or start a new chat.
 
 ---
 
-## 项目结构
+## Project layout
 
 ```
 data-agent/
 ├── config/                 # metrics.yaml / tables.yaml / settings.yaml
 ├── data/
-│   ├── mock/               # Mock 数据生成脚本
-│   ├── warehouse.duckdb    # 本地库（gitignore）
-│   └── chat_history/       # Demo 会话归档（gitignore）
+│   ├── mock/               # mock data generator
+│   ├── warehouse.duckdb    # local database (gitignored)
+│   └── chat_history/       # archived demo sessions (gitignored)
 ├── src/
-│   ├── models/             # QueryDSL、AgentState
-│   ├── metric_store/       # 指标白名单
-│   ├── rag/                # 召回（关键词 / Chroma）
-│   ├── nl2dsl/             # Prompt、LLM 生成、DSLValidator
-│   ├── dsl2sql/            # 编译器、TimeParser
-│   ├── executor/           # EXPLAIN + 执行
-│   ├── agent/              # LangGraph 图与节点
-│   ├── llm.py              # 模型工厂
-│   └── extensions/         # L3 Protocol（未实现）
+│   ├── models/             # QueryDSL, AgentState
+│   ├── metric_store/       # metric allowlist
+│   ├── rag/                # recall (keywords / Chroma)
+│   ├── nl2dsl/             # prompts, LLM generation, DSLValidator
+│   ├── dsl2sql/            # compiler, TimeParser
+│   ├── executor/           # EXPLAIN + execution
+│   ├── agent/              # LangGraph graph and nodes
+│   ├── llm.py              # model factory
+│   └── extensions/         # L3 protocol (not implemented)
 ├── demo/app.py             # Streamlit
 ├── tests/
-│   ├── unit/               # 单测（零 Token）
+│   ├── unit/               # unit tests (zero tokens)
 │   └── e2e/golden_cases.json
 ├── scripts/init_db.py
 ├── scripts/run_eval.py
@@ -146,84 +146,84 @@ data-agent/
 
 ---
 
-## 如何评估取数准确率
+## How to measure query accuracy
 
-简历里的「取数准确率」建议按**黄金测试集端到端通过率**定义，而不是凭感觉。
+Treat “query accuracy” as the **end-to-end pass rate on the golden set**, not a guess.
 
-### 定义
+### Definition
 
-对每条 Case，调用完整 Agent（`graph.invoke`），按标注比对，例如：
+For each case, call the full agent (`graph.invoke`) and compare it with the labels, for example:
 
-| 检查项 | 含义 |
+| Check | Meaning |
 |--------|------|
-| `expected_metric` | 是否命中正确指标 |
-| `expected_time_range` | 时间区间是否正确 |
-| `expected_dimensions` / `time_grain` | 维度与粒度是否正确 |
-| `expected_clarification` | 是否应进入澄清 |
-| SQL 可执行 | EXPLAIN / 查询是否成功 |
+| `expected_metric` | Whether the correct metric was chosen |
+| `expected_time_range` | Whether the date range is correct |
+| `expected_dimensions` / `time_grain` | Whether dimensions and grain are correct |
+| `expected_clarification` | Whether the case should ask a clarifying question |
+| SQL runs | Whether EXPLAIN / the query succeeds |
 
-**取数准确率 = 通过 Case 数 / 总 Case 数**
+**Query accuracy = passed cases / total cases**
 
-可选分层指标：
+Optional breakdowns:
 
-- **指标命中率**：metric_id 正确占比  
-- **DSL 结构正确率**：时间/维度/粒度全对占比  
-- **澄清召回率**：该澄清的 Case 是否触发澄清  
-- **执行成功率**：生成 SQL 能跑通的占比  
+- **Metric hit rate**: share of cases with the correct `metric_id`
+- **DSL structure rate**: share where time, dimensions, and grain are all correct
+- **Clarification recall**: share of clarification cases that actually clarify
+- **Execution success rate**: share of generated SQL that runs
 
-### 两套评测（省 Token）
+### Two evaluation modes (to save tokens)
 
-| 类型 | 命令 | 是否调 LLM | 用途 |
+| Type | Command | Calls the LLM | Use |
 |------|------|------------|------|
-| 单元测试 | `pytest tests/unit/ -v` | 否 | 日常开发、CI |
-| 端到端 | `python scripts/run_eval.py` | 是 | 版本迭代时统计准确率 |
+| Unit tests | `pytest tests/unit/ -v` | No | Day-to-day development and CI |
+| End to end | `python scripts/run_eval.py` | Yes | Accuracy when you cut a version |
 
 ```bash
-# 全量（约 40 条，消耗 Token）
+# Full set (about 40 cases, spends tokens)
 python scripts/run_eval.py
 
-# 只跑某一类
+# One category
 python scripts/run_eval.py --category ambiguous_time
 
-# 只跑指定 ID
+# Specific IDs
 python scripts/run_eval.py --ids TC001,TC019,TC020
 ```
 
-黄金 Case 见 [`tests/e2e/golden_cases.json`](tests/e2e/golden_cases.json)，覆盖：标准取数、模糊时间、指标歧义、多维度、边界异常。
+Golden cases live in [`tests/e2e/golden_cases.json`](tests/e2e/golden_cases.json). They cover standard queries, ambiguous time, metric ambiguity, multiple dimensions, and edge cases.
 
-> 未跑完端到端前，请勿在简历写死准确率数字；跑出结果后再填写。
+> Do not put a fixed accuracy number in a resume until the end-to-end run has finished. Fill it in after you have results.
 
 ---
 
-## 已沉淀的 BadCase（真实踩坑）
+## Known bad cases
 
-1. **`ORDER BY date` 幻觉**  
-   模型写 `date`，SELECT 别名是 `day` → 编译器做字段映射与兜底。
+1. **`ORDER BY date` hallucination**  
+   The model writes `date`, but the SELECT alias is `day`. The compiler maps the field and falls back when it cannot.
 
 2. **`time_range: []`**  
-   空数组无法通过二元组 Schema → Pydantic 收成 `null`，业务层从用户原文补时间。
+   An empty array fails the two-date schema. Pydantic turns it into `null`, and the business layer fills the range from the user’s text.
 
 3. **API 529 Overloaded**  
-   上游过载与问法无关 → 错误文案与「请换问法」分离。
+   An upstream overload is unrelated to the wording. The error copy is kept separate from “try rephrasing the question.”
 
 ---
 
-## 关键设计摘要
+## Design notes
 
-- **DSL 校验分层**：Pydantic 只做结构；白名单必须在外部 `DSLValidator`（因 `field_validator` 拿不到 MetricStore）。
-- **澄清轮跳过重复召回**：复用 `state["rag_context"]`。
-- **TimeParser**：业务年份由数据范围动态推断，不硬编码。
-- **会话**：`thread_id` + MemorySaver；Demo 归档到本地 JSON，历史只读不回灌模型上下文。
+- **Layered DSL checks**: Pydantic checks structure only. The allowlist lives in `DSLValidator`, because a `field_validator` cannot see the MetricStore.
+- **Clarification turns skip recall**: they reuse `state["rag_context"]`.
+- **TimeParser**: the business year is inferred from the data range, not hardcoded.
+- **Sessions**: `thread_id` + MemorySaver. The demo archives chats to local JSON. History is read-only and is not fed back into the model context.
 
 ---
 
-## 范围说明（诚实边界）
+## Scope
 
-**已实现：** L2 可控取数主链路、澄清、Demo、单测与评测脚本。  
+**Implemented:** the L2 controlled query path, clarification, the demo, unit tests, and the evaluation script.
 
-**未实现（仅 Protocol 预留）：** 异常检测、维度归因、自动报告。  
+**Not implemented (protocol only):** anomaly detection, dimension attribution, and automatic reports.
 
-**刻意不做：** dbt / DataHub / Airflow / 多租户权限 —— 与本 POC「智能可控取数」目标无关。
+**Left out on purpose:** dbt, DataHub, Airflow, and multi-tenant permissions. They are outside this proof of concept’s goal of controlled querying.
 
 ---
 

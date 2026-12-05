@@ -9,7 +9,7 @@ rag:
   metric_weight: 1.5
 
 time_parser:
-  business_year: null          # null = 自动从数据范围推断
+  business_year: null          # null = infer from the data range
   fallback_to_system_year: true
 
 llm:

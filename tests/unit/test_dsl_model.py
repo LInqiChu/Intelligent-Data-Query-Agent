@@ -1,4 +1,4 @@
-"""QueryDSL Pydantic 结构校验单测 — 不调用 LLM"""
+"""QueryDSL Pydantic structure tests — does not call the LLM."""
 
 import pytest
 from pydantic import ValidationError
@@ -35,7 +35,7 @@ class TestQueryDSLModel:
         assert len(dsl.ambiguous_metrics) == 2
 
     def test_empty_time_range_list_becomes_none(self):
-        """LLM 常返回 time_range: []，应视为未提供而非校验崩溃"""
+        """Models often return time_range: []. Treat that as missing, not a validation crash."""
         dsl = QueryDSL.model_validate(
             {"metric_id": "gmv_total", "time_range": []}
         )

@@ -1,4 +1,4 @@
-"""SQL EXPLAIN 预校验单测 — 不调用 LLM"""
+"""SQL EXPLAIN pre-check unit tests — does not call the LLM."""
 
 from src.executor.validator import SQLValidator
 

@@ -1,4 +1,4 @@
-"""DSL2SQL 编译器单测 — 不调用 LLM"""
+"""DSL2SQL compiler unit tests — does not call the LLM."""
 
 from src.models.dsl import Filter, FilterOp, QueryDSL, TimeGrain
 
@@ -10,7 +10,7 @@ class TestDSL2SQLCompiler:
             dimensions=["category_l1"],
             time_range=("2024-10-01", "2024-10-31"),
             time_grain=TimeGrain.DAY,
-            filters=[Filter(field="province", op=FilterOp.EQ, value="浙江")],
+            filters=[Filter(field="province", op=FilterOp.EQ, value="Zhejiang")],
         )
         sql = compiler.compile(dsl)
 
@@ -18,11 +18,11 @@ class TestDSL2SQLCompiler:
         assert "DATE_TRUNC('day', order_date)" in sql
         assert "GROUP BY" in sql
         assert "category_l1" in sql
-        assert "province = '浙江'" in sql
+        assert "province = 'Zhejiang'" in sql
         assert "LIMIT 100" in sql
 
     def test_time_grain_auto_groupby(self, compiler):
-        """BadCase4: time_grain 开启时必须追加 GROUP BY"""
+        """Bad case: a time_grain must add GROUP BY."""
         dsl = QueryDSL(
             metric_id="gmv_total",
             time_grain=TimeGrain.DAY,
@@ -32,7 +32,7 @@ class TestDSL2SQLCompiler:
         assert "GROUP BY DATE_TRUNC('day', order_date)" in sql
 
     def test_new_user_builtin_filter(self, compiler):
-        """新客数指标内置 is_new_user=true 自动注入"""
+        """The new-customer metric injects is_new_user=true automatically."""
         dsl = QueryDSL(
             metric_id="new_user_count",
             time_range=("2024-10-01", "2024-10-31"),
@@ -51,7 +51,7 @@ class TestDSL2SQLCompiler:
         assert "province" in sql
 
     def test_order_by_date_maps_to_day_alias(self, compiler):
-        """LLM 常写 ORDER BY date，但 SELECT 别名是 day"""
+        """Models often write ORDER BY date while the SELECT alias is day."""
         from src.models.dsl import OrderBy
 
         dsl = QueryDSL(

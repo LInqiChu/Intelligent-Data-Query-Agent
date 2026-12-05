@@ -1,8 +1,4 @@
-"""LangGraph Agent 节点实现"""
-
-from pathlib import Path
-
-import yaml
+"""LangGraph agent node implementations."""
 
 from src.agent.deps import get_compiler, get_executor, get_generator, get_retriever, get_store, get_validator
 from src.models.dsl import QueryDSL
@@ -11,8 +7,8 @@ from src.models.state import AgentState
 
 def route_entry(state: AgentState) -> str:
     """
-    澄清续接：上轮 needs_clarification=True 且存在 clarification_context
-    → 跳过 RAG，直接进入 nl2dsl，复用 state["rag_context"]
+    Clarification follow-up: the previous turn set needs_clarification=True and stored clarification_context.
+    Skip RAG and go straight to nl2dsl, reusing state["rag_context"].
     """
     if state.get("clarification_context") and state.get("needs_clarification") is True:
         return "nl2dsl"
@@ -62,15 +58,15 @@ def node_nl2dsl(state: AgentState) -> AgentState:
         err = str(e)
         if "529" in err or "Overloaded" in err or "temporarily overloaded" in err.lower():
             question = (
-                "模型服务暂时过载（错误码 529），请稍后再试。"
-                "这与问法无关，无需修改查询语句。"
+                "The model service is temporarily overloaded (error 529). Please try again later. "
+                "This is not caused by the wording, so you do not need to change the question."
             )
         elif "401" in err or "403" in err or "API key" in err.lower():
-            question = "模型鉴权失败，请检查 .env 中的 API Key 配置。"
+            question = "Model authentication failed. Check the API key in .env."
         else:
             question = (
-                f"查询理解失败：{err}。"
-                "可稍后重试，或换一种问法，例如：查2024年10月每天的GMV"
+                f"Could not understand the query: {err}. "
+                "Try again later, or rephrase it, for example: daily GMV for October 2024"
             )
         dsl = QueryDSL(
             metric_id="gmv_total",
@@ -94,9 +90,11 @@ def node_clarify(state: AgentState) -> AgentState:
     candidates = dsl.get("ambiguous_metrics", [])
     if candidates:
         names = [store.get_metric(m).name for m in candidates if store.get_metric(m)]
-        question = f"检测到多个匹配指标：{'、'.join(names)}。请问您指的是哪一个？"
+        question = (
+            f"More than one metric matches: {', '.join(names)}. Which one do you mean?"
+        )
     else:
-        question = dsl.get("clarification_question", "请补充更多信息。")
+        question = dsl.get("clarification_question", "Please add more detail.")
 
     return {
         **state,
@@ -125,7 +123,7 @@ def node_validate_sql(state: AgentState) -> AgentState:
         return {
             **state,
             "sql_error": err,
-            "response": f"SQL 校验失败: {err}",
+            "response": f"SQL validation failed: {err}",
         }
     return {**state, "sql_error": None}
 

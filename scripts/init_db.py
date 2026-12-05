@@ -1,4 +1,4 @@
-"""一键初始化：生成 Mock 数据；RAG 向量索引可选（会消耗 Embedding Token）"""
+"""One-shot setup: generate mock data. The RAG vector index is optional and spends embedding tokens."""
 
 import argparse
 import sys
@@ -13,25 +13,27 @@ load_dotenv(PROJECT_ROOT / ".env")
 
 
 def main():
-    parser = argparse.ArgumentParser(description="初始化 DuckDB；可选构建 RAG 向量索引")
+    parser = argparse.ArgumentParser(
+        description="Initialize DuckDB and optionally build the RAG vector index"
+    )
     parser.add_argument(
         "--skip-rag",
         action="store_true",
-        help="只生成 Mock 数据，不调用 Embedding API（推荐本地开发默认使用）",
+        help="Generate mock data only and do not call the embedding API (recommended for local development)",
     )
     args = parser.parse_args()
 
-    print("=== Step 1: 生成 Mock 数据（不消耗 API Token）===")
+    print("=== Step 1: generate mock data (no API tokens) ===")
     from data.mock.generate_mock_data import main as gen_data
 
     gen_data()
 
     if args.skip_rag:
-        print("\n已跳过 RAG 向量索引。Agent 将使用本地关键词召回，零 Embedding Token。")
-        print(f"数据库: {PROJECT_ROOT / 'data' / 'warehouse.duckdb'}")
+        print("\nSkipped the RAG vector index. The agent will use local keyword recall and spend no embedding tokens.")
+        print(f"Database: {PROJECT_ROOT / 'data' / 'warehouse.duckdb'}")
         return
 
-    print("\n=== Step 2: 构建 RAG 索引（会调用 Embedding API）===")
+    print("\n=== Step 2: build the RAG index (calls the embedding API) ===")
     from src.metric_store.loader import MetricStore
     from src.rag.indexer import MetadataIndexer
 
@@ -42,9 +44,9 @@ def main():
         persist_directory=str(PROJECT_ROOT / "data" / "chroma_db"),
     )
     indexer.index()
-    print("RAG 索引构建完成。")
-    print(f"数据库: {PROJECT_ROOT / 'data' / 'warehouse.duckdb'}")
-    print(f"向量库: {PROJECT_ROOT / 'data' / 'chroma_db'}")
+    print("RAG index built.")
+    print(f"Database: {PROJECT_ROOT / 'data' / 'warehouse.duckdb'}")
+    print(f"Vector store: {PROJECT_ROOT / 'data' / 'chroma_db'}")
 
 
 if __name__ == "__main__":

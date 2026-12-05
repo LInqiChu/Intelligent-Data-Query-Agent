@@ -1,4 +1,4 @@
-"""生成仿真电商交易 Mock 数据 → DuckDB"""
+"""Generate simulated e-commerce mock data and load it into DuckDB."""
 
 import random
 from datetime import date, timedelta
@@ -9,31 +9,31 @@ import duckdb
 PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
 DB_PATH = PROJECT_ROOT / "data" / "warehouse.duckdb"
 
-CATEGORIES_L1 = ["鞋服", "数码", "美妆", "食品", "家居", "运动", "母婴", "图书"]
+CATEGORIES_L1 = ["Apparel", "Electronics", "Beauty", "Food", "Home", "Sports", "Baby", "Books"]
 CATEGORIES_L2 = {
-    "鞋服": ["运动鞋", "休闲鞋", "T恤", "外套"],
-    "数码": ["手机", "耳机", "平板", "配件"],
-    "美妆": ["护肤", "彩妆", "香水"],
-    "食品": ["零食", "饮料", "生鲜"],
-    "家居": ["家具", "厨具", "装饰"],
-    "运动": ["健身器材", "户外装备"],
-    "母婴": ["奶粉", "玩具", "童装"],
-    "图书": ["文学", "科技", "教育"],
+    "Apparel": ["Sneakers", "Casual shoes", "T-shirts", "Jackets"],
+    "Electronics": ["Phones", "Headphones", "Tablets", "Accessories"],
+    "Beauty": ["Skincare", "Makeup", "Fragrance"],
+    "Food": ["Snacks", "Drinks", "Fresh"],
+    "Home": ["Furniture", "Kitchenware", "Decor"],
+    "Sports": ["Fitness equipment", "Outdoor gear"],
+    "Baby": ["Formula", "Toys", "Kids clothing"],
+    "Books": ["Fiction", "Technology", "Education"],
 }
 PROVINCES = {
-    "浙江": ["杭州", "宁波", "温州"],
-    "江苏": ["南京", "苏州", "无锡"],
-    "广东": ["广州", "深圳", "东莞"],
-    "北京": ["北京"],
-    "上海": ["上海"],
-    "四川": ["成都", "绵阳"],
+    "Zhejiang": ["Hangzhou", "Ningbo", "Wenzhou"],
+    "Jiangsu": ["Nanjing", "Suzhou", "Wuxi"],
+    "Guangdong": ["Guangzhou", "Shenzhen", "Dongguan"],
+    "Beijing": ["Beijing"],
+    "Shanghai": ["Shanghai"],
+    "Sichuan": ["Chengdu", "Mianyang"],
 }
-CAMPAIGN_TYPES = ["大促", "新品", "日常"]
-COUPON_TYPES = ["满减", "折扣", "无门槛"]
-MEMBER_LEVELS = ["普通", "银卡", "金卡", "钻石"]
+CAMPAIGN_TYPES = ["Promotion", "New Arrival", "Everyday"]
+COUPON_TYPES = ["Spend and save", "Discount", "No minimum"]
+MEMBER_LEVELS = ["Regular", "Silver", "Gold", "Diamond"]
 AGE_GROUPS = ["18-24", "25-34", "35-44", "45+"]
-GENDERS = ["男", "女"]
-PURCHASE_POWER = ["高", "中", "低"]
+GENDERS = ["Male", "Female"]
+PURCHASE_POWER = ["High", "Medium", "Low"]
 
 
 def generate_users(n: int = 5000) -> list[dict]:

@@ -1,4 +1,4 @@
-"""DuckDB 查询执行 + 结果格式化"""
+"""DuckDB query execution and result formatting."""
 
 from pathlib import Path
 
@@ -18,9 +18,9 @@ class QueryExecutor:
 
     def format_response(self, result: list[dict], dsl: QueryDSL) -> str:
         if not result:
-            return "查询完成，但未找到符合条件的数据。"
+            return "Query finished, but no rows matched."
 
-        summary = f"共 {len(result)} 行结果。"
+        summary = f"{len(result)} rows."
         headers = list(result[0].keys())
         header_line = " | ".join(headers)
         sep_line = " | ".join("---" for _ in headers)
@@ -30,7 +30,7 @@ class QueryExecutor:
 
         preview = "\n".join([header_line, sep_line] + rows)
         if len(result) > 5:
-            preview += f"\n... 还有 {len(result) - 5} 行"
+            preview += f"\n... {len(result) - 5} more rows"
 
         return f"{summary}\n\n{preview}"
 
