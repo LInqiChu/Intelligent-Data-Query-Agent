@@ -1,4 +1,4 @@
-"""Agent 依赖注入 — 懒加载全局单例"""
+"""Agent dependency injection — lazy global singletons."""
 
 from pathlib import Path
 
@@ -27,7 +27,7 @@ def get_store() -> MetricStore:
 
 
 def get_retriever():
-    """优先关键词召回（零 Embedding Token）；仅当已建 Chroma 索引时才走向量 RAG。"""
+    """Prefer keyword recall (zero embedding tokens). Use vector RAG only when a Chroma index already exists."""
     global _retriever
     if _retriever is None:
         persist = str(PROJECT_ROOT / "data" / "chroma_db")

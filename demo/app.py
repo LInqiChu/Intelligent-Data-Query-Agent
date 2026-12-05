@@ -1,4 +1,4 @@
-"""Streamlit Demo — 多轮澄清 + 会话历史（结束归档 / 只读回溯）"""
+"""Streamlit demo — multi-turn clarification and session history (archive / read-only replay)."""
 
 from __future__ import annotations
 
@@ -23,9 +23,9 @@ HISTORY_DIR = PROJECT_ROOT / "data" / "chat_history"
 HISTORY_DIR.mkdir(parents=True, exist_ok=True)
 
 st.set_page_config(page_title="DataAgent Demo", page_icon="📊", layout="wide")
-st.title("📊 DataAgent — 智能数据取数")
+st.title("📊 DataAgent — Guided data queries")
 
-# ---------- session_state 初始化 ----------
+# ---------- session_state ----------
 if "thread_id" not in st.session_state:
     st.session_state.thread_id = str(uuid.uuid4())
 if "messages" not in st.session_state:
@@ -33,14 +33,14 @@ if "messages" not in st.session_state:
 if "graph" not in st.session_state:
     st.session_state.graph = build_graph()
 if "view_mode" not in st.session_state:
-    # "live" = 当前可对话会话；"history" = 只读历史回溯
+    # "live" = active chat; "history" = read-only replay
     st.session_state.view_mode = "live"
 if "viewing_history" not in st.session_state:
-    st.session_state.viewing_history = None  # 正在查看的历史记录 dict
+    st.session_state.viewing_history = None  # history record currently on screen
 
 
 def _json_safe(obj):
-    """把 Timestamp 等不可序列化对象转成字符串，便于落盘。"""
+    """Turn timestamps and other non-JSON values into strings so they can be saved."""
     if isinstance(obj, dict):
         return {k: _json_safe(v) for k, v in obj.items()}
     if isinstance(obj, list):
@@ -60,7 +60,7 @@ def load_history(path: Path) -> dict:
 
 
 def save_current_session() -> Path | None:
-    """把当前 messages 归档为一条历史记录，返回文件路径；无消息则返回 None。"""
+    """Archive the current messages. Returns the file path, or None when there is nothing to save."""
     if not st.session_state.messages:
         return None
 
@@ -68,7 +68,7 @@ def save_current_session() -> Path | None:
     session_id = st.session_state.thread_id
     first_user = next(
         (m["content"] for m in st.session_state.messages if m.get("role") == "user"),
-        "空会话",
+        "Empty session",
     )
     title = first_user[:40] + ("…" if len(first_user) > 40 else "")
 
@@ -88,16 +88,16 @@ def save_current_session() -> Path | None:
 
 
 def end_current_session() -> None:
-    """结束当前会话：归档 → 清空 messages → 换新 thread_id → 回到 live。"""
+    """End the current session: archive, clear messages, mint a new thread_id, and return to live mode."""
     saved = save_current_session()
     st.session_state.messages = []
     st.session_state.thread_id = str(uuid.uuid4())
     st.session_state.view_mode = "live"
     st.session_state.viewing_history = None
     if saved:
-        st.toast(f"会话已归档：{saved.name}")
+        st.toast(f"Session archived: {saved.name}")
     else:
-        st.toast("当前无消息，已直接开启新会话")
+        st.toast("No messages yet. Started a new session.")
 
 
 def render_messages(messages: list[dict]) -> None:
@@ -105,26 +105,26 @@ def render_messages(messages: list[dict]) -> None:
         with st.chat_message(msg["role"]):
             st.markdown(msg.get("content", ""))
             if msg.get("sql"):
-                with st.expander("查看 SQL"):
+                with st.expander("View SQL"):
                     st.code(msg["sql"], language="sql")
             if msg.get("data"):
                 st.dataframe(msg["data"])
 
 
-# ---------- 侧边栏 ----------
+# ---------- sidebar ----------
 with st.sidebar:
-    st.subheader("当前会话")
+    st.subheader("Current session")
     st.caption(f"Session: `{st.session_state.thread_id[:8]}…`")
     st.caption(
-        "模式: "
-        + ("🔴 只读历史" if st.session_state.view_mode == "history" else "🟢 进行中")
+        "Mode: "
+        + ("Read-only history" if st.session_state.view_mode == "history" else "Active")
     )
 
-    if st.button("⏹ 结束当前会话", use_container_width=True, type="primary"):
+    if st.button("End current session", use_container_width=True, type="primary"):
         end_current_session()
         st.rerun()
 
-    if st.button("🔄 新对话（不归档）", use_container_width=True):
+    if st.button("New chat (do not archive)", use_container_width=True):
         st.session_state.thread_id = str(uuid.uuid4())
         st.session_state.messages = []
         st.session_state.view_mode = "live"
@@ -132,16 +132,16 @@ with st.sidebar:
         st.rerun()
 
     if st.session_state.view_mode == "history":
-        if st.button("← 返回当前会话", use_container_width=True):
+        if st.button("Back to current session", use_container_width=True):
             st.session_state.view_mode = "live"
             st.session_state.viewing_history = None
             st.rerun()
 
     st.markdown("---")
-    st.subheader("历史记录")
+    st.subheader("History")
     history_files = list_history_files()
     if not history_files:
-        st.caption("暂无已结束的会话")
+        st.caption("No ended sessions yet")
     else:
         for path in history_files:
             try:
@@ -150,25 +150,25 @@ with st.sidebar:
                 continue
             label = f"{meta.get('ended_at', path.stem)} · {meta.get('title', path.name)}"
             if st.button(label, key=f"hist_{path.name}", use_container_width=True):
-                # 只读查看：不写入 messages，不换 thread_id，不进入模型上下文
+                # Read-only: do not write messages, change thread_id, or inject into the model context
                 st.session_state.view_mode = "history"
                 st.session_state.viewing_history = meta
                 st.rerun()
 
     st.markdown("---")
-    st.markdown("**示例查询：**")
-    st.markdown("- 查2024年10月每天的GMV")
-    st.markdown("- 浙江省新客数按类目")
-    st.markdown("- 查GMV ← 触发澄清")
-    st.caption("数据时间范围：2024-01-01 ~ 2025-06-30")
+    st.markdown("**Example questions:**")
+    st.markdown("- daily GMV for October 2024")
+    st.markdown("- new customers in Zhejiang by category")
+    st.markdown("- show GMV (triggers clarification)")
+    st.caption("Data range: 2024-01-01 ~ 2025-06-30")
 
 
-# ---------- 主区域：只读历史 / 当前会话 ----------
+# ---------- main: read-only history or the live session ----------
 if st.session_state.view_mode == "history" and st.session_state.viewing_history:
     hist = st.session_state.viewing_history
     st.info(
-        f"只读历史 · {hist.get('ended_at', '')} · {hist.get('title', '')}  \n"
-        "此内容不会进入模型上下文，也无法继续提问。"
+        f"Read-only history · {hist.get('ended_at', '')} · {hist.get('title', '')}  \n"
+        "This transcript is not sent to the model, and you cannot continue the chat."
     )
     render_messages(hist.get("messages", []))
 else:
@@ -176,13 +176,13 @@ else:
 
     config = {"configurable": {"thread_id": st.session_state.thread_id}}
 
-    if user_input := st.chat_input("请输入数据查询，如：查2024年10月每天的GMV"):
+    if user_input := st.chat_input("Ask a data question, for example: daily GMV for October 2024"):
         st.session_state.messages.append({"role": "user", "content": user_input})
         with st.chat_message("user"):
             st.markdown(user_input)
 
         with st.chat_message("assistant"):
-            with st.spinner("分析中..."):
+            with st.spinner("Analyzing..."):
                 try:
                     result = st.session_state.graph.invoke(
                         {
@@ -192,20 +192,20 @@ else:
                         config=config,
                     )
                 except Exception as e:
-                    err = f"调用失败：{e}"
+                    err = f"Request failed: {e}"
                     st.error(err)
                     st.session_state.messages.append(
                         {"role": "assistant", "content": err}
                     )
                     st.stop()
 
-            response = result.get("response", "无响应")
+            response = result.get("response", "No response")
             st.markdown(response)
 
             msg_data: dict = {"role": "assistant", "content": response}
             if result.get("sql"):
                 msg_data["sql"] = result["sql"]
-                with st.expander("查看 SQL"):
+                with st.expander("View SQL"):
                     st.code(result["sql"], language="sql")
             if result.get("query_result"):
                 msg_data["data"] = _json_safe(result["query_result"])

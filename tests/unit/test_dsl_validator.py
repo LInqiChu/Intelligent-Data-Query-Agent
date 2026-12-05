@@ -1,4 +1,4 @@
-"""DSLValidator 业务白名单校验单测 — 不调用 LLM"""
+"""DSLValidator allowlist unit tests — does not call the LLM."""
 
 from src.models.dsl import QueryDSL
 
@@ -27,7 +27,7 @@ class TestDSLValidator:
     def test_empty_time_range_filled_from_user_input(self, dsl_validator, metric_store):
         dsl = QueryDSL(metric_id="gmv_total", time_range=None, time_grain=None)
         result = dsl_validator.validate(
-            dsl, metric_store, user_input="查2024年10月每天的GMV"
+            dsl, metric_store, user_input="daily GMV for October 2024"
         )
         assert result.needs_clarification is False
         assert result.time_range == ("2024-10-01", "2024-10-31")
@@ -37,7 +37,7 @@ class TestDSLValidator:
         dsl = QueryDSL(
             metric_id="invalid",
             needs_clarification=True,
-            clarification_question="请确认指标",
+            clarification_question="Please confirm the metric",
         )
         result = dsl_validator.validate(dsl, metric_store)
         assert result.needs_clarification is True

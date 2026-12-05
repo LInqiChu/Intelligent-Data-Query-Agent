@@ -1,4 +1,4 @@
-"""MetricStore — YAML 指标白名单加载与管理"""
+"""MetricStore — load and manage the YAML metric allowlist."""
 
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -90,7 +90,7 @@ class MetricStore:
             dims = ", ".join(m.dimensions)
             syns = ", ".join(m.synonyms)
             lines.append(
-                f"- {m.id}: {m.name} (同义词: {syns}, 维度: [{dims}], 表: {m.source_table})"
+                f"- {m.id}: {m.name} (synonyms: {syns}, dimensions: [{dims}], table: {m.source_table})"
             )
         return "\n".join(lines)
 

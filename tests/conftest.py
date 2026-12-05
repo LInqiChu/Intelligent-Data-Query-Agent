@@ -1,4 +1,4 @@
-"""pytest 共享 fixture — 单元测试不调用 LLM"""
+"""Shared pytest fixtures. Unit tests do not call the LLM."""
 
 import sys
 from pathlib import Path

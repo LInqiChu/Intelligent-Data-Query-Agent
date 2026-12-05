@@ -1,10 +1,10 @@
 """
-端到端评测 — 调用 LLM，仅版本迭代时运行。
+End-to-end evaluation. Calls the LLM and is meant for version cuts.
 
-默认跳过（避免 CI 消耗 token）:
+Skipped by default so CI does not spend tokens:
   pytest tests/e2e/ -m e2e
 
-手动运行:
+Run it by hand:
   python scripts/run_eval.py
 """
 
@@ -13,8 +13,8 @@ import pytest
 pytestmark = pytest.mark.e2e
 
 
-@pytest.mark.skip(reason="端到端评测请使用 scripts/run_eval.py，避免 pytest 默认消耗 LLM token")
+@pytest.mark.skip(reason="Run end-to-end evaluation with scripts/run_eval.py so pytest does not spend LLM tokens by default")
 class TestE2EEval:
     def test_placeholder(self):
-        """端到端评测逻辑在 scripts/run_eval.py 中实现"""
+        """The end-to-end evaluation lives in scripts/run_eval.py."""
         pass

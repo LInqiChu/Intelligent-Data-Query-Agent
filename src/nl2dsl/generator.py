@@ -1,4 +1,4 @@
-"""NL2DSL 生成器 — LLM 调用 + 稳健 JSON 提取"""
+"""NL2DSL generator — LLM call plus robust JSON extraction."""
 
 from __future__ import annotations
 
@@ -18,7 +18,7 @@ from src.nl2dsl.prompt import (
 
 
 def _normalize_content(content) -> str:
-    """兼容 Gemini 返回 str / list[part] 等格式。"""
+    """Accept Gemini replies that are a string or a list of parts."""
     if content is None:
         return ""
     if isinstance(content, str):
@@ -39,13 +39,13 @@ def _normalize_content(content) -> str:
 
 
 def _extract_json_text(text: str) -> str:
-    """从模型输出中抽出 JSON 对象文本。"""
+    """Pull the JSON object text out of a model reply."""
     text = text.strip()
     if not text:
-        raise ValueError("模型返回空内容")
+        raise ValueError("The model returned an empty response")
 
     if text.startswith("```"):
-        # ```json ... ``` 或 ``` ... ```
+        # ```json ... ``` or ``` ... ```
         text = re.sub(r"^```(?:json)?\s*", "", text, flags=re.IGNORECASE)
         text = re.sub(r"\s*```$", "", text)
         text = text.strip()
@@ -55,11 +55,11 @@ def _extract_json_text(text: str) -> str:
     if start >= 0 and end > start:
         return text[start : end + 1]
 
-    raise ValueError(f"未找到 JSON 对象: {text[:200]!r}")
+    raise ValueError(f"No JSON object found: {text[:200]!r}")
 
 
 def _fallback_clarification(reason: str) -> str:
-    """解析失败时返回可走澄清分支的 DSL，避免 Demo 崩溃。"""
+    """When parsing fails, return a DSL that takes the clarification branch so the demo does not crash."""
     payload = {
         "metric_id": "gmv_total",
         "dimensions": [],
@@ -70,8 +70,8 @@ def _fallback_clarification(reason: str) -> str:
         "limit": 100,
         "needs_clarification": True,
         "clarification_question": (
-            f"模型输出解析失败（{reason}）。请换一种更明确的问法，"
-            "例如：查2024年10月每天的GMV"
+            f"Could not parse the model output ({reason}). "
+            "Try a more specific question, for example: daily GMV for October 2024"
         ),
         "ambiguous_metrics": [],
     }
@@ -96,7 +96,7 @@ class NL2DSLGenerator:
 
         system = SYSTEM_PROMPT.format(
             metric_whitelist=metric_whitelist,
-            rag_context=context_text or "无",
+            rag_context=context_text or "none",
         )
 
         user_parts = [USER_PROMPT.format(user_input=user_input)]
@@ -110,17 +110,17 @@ class NL2DSLGenerator:
             HumanMessage(content="\n".join(user_parts)),
         ]
 
-        last_error = "空响应"
+        last_error = "empty response"
         for attempt in range(2):
             response = self.llm.invoke(messages)
             raw = _normalize_content(response.content)
             try:
                 json_text = _extract_json_text(raw)
-                json.loads(json_text)  # 预检
+                json.loads(json_text)  # preflight
                 return json_text
             except (json.JSONDecodeError, ValueError) as e:
                 last_error = str(e) or "JSONDecodeError"
-                # 再试一次：追加更强硬的只输出 JSON 指令
+                # Retry with a stricter JSON-only instruction.
                 messages = messages + [
                     HumanMessage(content=RETRY_PROMPT),
                 ]

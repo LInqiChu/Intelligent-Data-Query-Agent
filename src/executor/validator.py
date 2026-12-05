@@ -1,4 +1,4 @@
-"""SQL EXPLAIN 预校验"""
+"""SQL EXPLAIN pre-check."""
 
 import duckdb
 

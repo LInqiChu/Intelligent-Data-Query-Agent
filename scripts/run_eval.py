@@ -1,7 +1,8 @@
 """
-端到端评测脚本 — 调用完整 graph.invoke（含 LLM），仅版本迭代时手动运行。
+End-to-end evaluation. Calls the full graph.invoke path, including the LLM.
+Run it by hand when you cut a version.
 
-用法:
+Usage:
   python scripts/run_eval.py
   python scripts/run_eval.py --category ambiguous_time
   python scripts/run_eval.py --ids TC001,TC003
@@ -79,9 +80,9 @@ def run_e2e_eval(cases: list[dict], graph) -> dict:
 
 
 def main():
-    parser = argparse.ArgumentParser(description="DataAgent 端到端评测")
-    parser.add_argument("--category", help="只跑某个类别")
-    parser.add_argument("--ids", help="只跑指定 ID，逗号分隔")
+    parser = argparse.ArgumentParser(description="DataAgent end-to-end evaluation")
+    parser.add_argument("--category", help="Run only this category")
+    parser.add_argument("--ids", help="Run only these IDs, comma-separated")
     args = parser.parse_args()
 
     cases_path = PROJECT_ROOT / "tests" / "e2e" / "golden_cases.json"

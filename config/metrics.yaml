@@ -1,43 +1,43 @@
 metrics:
   - id: gmv_total
-    name: 交易GMV
+    name: Transaction GMV
     domain: transaction
-    synonyms: [GMV, 销售额, 成交额, 整体GMV]
+    synonyms: [GMV, sales, revenue, total GMV]
     formula: "SUM(sales_amount)"
     source_table: orders
     time_field: order_date
     dimensions: [category_l1, category_l2, province, city, is_new_user]
-    description: 全平台交易订单销售金额总和
+    description: Total sales amount of all platform orders
 
   - id: gmv_campaign
-    name: 活动GMV
+    name: Campaign GMV
     domain: campaign
-    synonyms: [活动销售额, 大促GMV, 促销GMV]
+    synonyms: [campaign sales, promo GMV, promotion GMV]
     formula: "SUM(campaign_sales_amount)"
     source_table: campaign_orders
     time_field: order_date
     dimensions: [campaign_type, category_l1]
-    description: 参与活动产生的销售金额
+    description: Sales amount from orders that joined a campaign
 
   - id: order_count
-    name: 订单量
+    name: Order Count
     domain: transaction
-    synonyms: [订单数, 单量]
+    synonyms: [orders, order volume]
     formula: "COUNT(DISTINCT order_id)"
     source_table: orders
     time_field: order_date
     dimensions: [category_l1, province, is_new_user]
-    description: 交易订单总数
+    description: Total number of orders
 
   - id: new_user_count
-    name: 新客数
+    name: New Customers
     domain: transaction
-    synonyms: [新客, 新用户数, 首单用户]
+    synonyms: [new users, first-time buyers]
     formula: "COUNT(DISTINCT user_id)"
     source_table: orders
     time_field: order_date
     dimensions: [category_l1, province]
-    description: 首次下单的用户数
+    description: Number of users placing their first order
     builtin_filters:
       - field: is_new_user
         op: "="

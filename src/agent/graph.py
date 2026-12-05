@@ -1,4 +1,4 @@
-"""LangGraph 图构建 — MemorySaver + 澄清跳过 RAG"""
+"""Build the LangGraph graph — MemorySaver, and skip RAG on clarification turns."""
 
 from langgraph.checkpoint.memory import MemorySaver
 from langgraph.graph import END, StateGraph

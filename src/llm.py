@@ -1,4 +1,4 @@
-"""LLM / Embedding 工厂 — 从环境变量读取，不在代码中硬编码密钥"""
+"""LLM and embedding factory. Reads environment variables and does not hardcode secrets."""
 
 import os
 
@@ -17,7 +17,7 @@ def get_chat_model(model: str | None = None, temperature: float = 0.0) -> BaseCh
             "temperature": temperature,
             "google_api_key": os.getenv("GOOGLE_API_KEY"),
         }
-        # 尽量约束模型只返回 JSON（部分版本支持）
+        # Ask the model for JSON only when the installed version supports it.
         try:
             return ChatGoogleGenerativeAI(
                 **kwargs,
@@ -26,7 +26,7 @@ def get_chat_model(model: str | None = None, temperature: float = 0.0) -> BaseCh
         except TypeError:
             return ChatGoogleGenerativeAI(**kwargs)
 
-    # openai / nvidia / deepseek：均为 OpenAI 兼容接口
+    # openai / nvidia / deepseek all use an OpenAI-compatible API.
     from langchain_openai import ChatOpenAI
 
     return ChatOpenAI(
@@ -49,7 +49,7 @@ def get_embeddings() -> Embeddings:
             google_api_key=os.getenv("GOOGLE_API_KEY"),
         )
 
-    # NVIDIA Chat 端点通常不提供 Embedding；默认应用关键词召回（--skip-rag）
+    # The NVIDIA chat endpoint usually has no embeddings. Keyword recall (--skip-rag) is the default.
     from langchain_openai import OpenAIEmbeddings
 
     return OpenAIEmbeddings(
